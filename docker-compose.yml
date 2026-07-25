@@ -1,0 +1,63 @@
+# docker-compose.yml — Orchestration : Backend Flask + LibreOffice Headless
+#
+# Utilisation :
+#   docker-compose up --build
+#
+# Le backend Flask (service "app") utilise le conteneur "lo-converter"
+# via le réseau Docker. LibreOffice tourne dans son propre conteneur,
+# isolé, sans impact sur l'app mobile.
+
+version: "3.9"
+
+services:
+  # -----------------------------------------------------------------
+  # Service LibreOffice Headless (conversion DOCX → PDF)
+  # -----------------------------------------------------------------
+  lo-converter:
+    build:
+      context: .
+      dockerfile: Dockerfile.lo
+    container_name: lo_converter
+    volumes:
+      - ./uploads:/docs/uploads:rw
+      - ./temp_conversion:/docs/temp:rw
+    networks:
+      - pdf-editor-net
+    restart: "no"  # Démarre à la demande (appelé par le backend)
+    command: >
+      --convert-to pdf
+      --outdir /docs/temp
+      /docs/uploads/test.docx
+    # Note : en production, le backend Flask appellera ce service
+    # via un volume partagé ou une API interne, pas directement par command.
+
+  # -----------------------------------------------------------------
+  # Backend Flask (API + purge automatique)
+  # -----------------------------------------------------------------
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: pdf_editor_backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./uploads:/app/uploads:rw
+      - ./temp_conversion:/app/temp:rw
+    environment:
+      - FLASK_APP=backend-flask-serieux.py
+      - FLASK_ENV=development
+      - LIBREOFFICE_CMD=libreoffice
+    networks:
+      - pdf-editor-net
+    depends_on:
+      - lo-converter
+    restart: unless-stopped
+
+networks:
+  pdf-editor-net:
+    driver: bridge
+
+volumes:
+  uploads:
+  temp_conversion:

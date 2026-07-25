@@ -1,0 +1,19 @@
+[build]
+  builder = "DOCKERFILE"
+  dockerfilePath = "Dockerfile.backend"
+
+[deploy]
+  # Gunicorn est lancé par le CMD du Dockerfile, startCommand est optionnel
+  # mais on le garde pour être explicite (Railway l'utilise en priorité)
+  startCommand = "gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile - backend-flask-serieux:app"
+  restartPolicyType = "ON_FAILURE"
+  restartPolicyMaxRetries = 3
+  healthcheckPath = "/api/v1/health"
+  # 100s car LibreOffice + WeasyPrint peuvent mettre 30-60s à démarrer
+  healthcheckTimeout = 100
+
+# Variables d'environnement recommandées (configurer dans le dashboard Railway)
+# RAILWAY_ENV_PRODUCTION=true
+# FLASK_APP=backend-flask-serieux.py
+# MAX_CONTENT_LENGTH=52428800  # 50 Mo
+# LIBREOFFICE_CMD=libreoffice
