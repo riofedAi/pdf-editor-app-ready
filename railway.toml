@@ -3,7 +3,7 @@
   dockerfilePath = "Dockerfile.backend"
 
 [deploy]
-  startCommand = "gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile - backend-flask-serieux:app"
+  startCommand = "python backend-flask-serieux.py"
   restartPolicyType = "ON_FAILURE"
   restartPolicyMaxRetries = 3
   healthcheckPath = "/api/v1/health"
