@@ -264,6 +264,8 @@ def purge_manual(job_id):
 
 # Pour dev local : python backend-flask-serieux.py
 # Pour prod (Railway/Docker) : gunicorn (cf Dockerfile.backend)
+# Pour dev local : python backend-flask-serieux.py
+# Pour prod (Railway/Docker) : gunicorn (cf Dockerfile.backend)
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=False)

@@ -1,28 +1,25 @@
 FROM python:3.11-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 `
+    PYTHONUNBUFFERED=1 `
+    PIP_NO_CACHE_DIR=1 `
     PORT=5000
 
 WORKDIR /app
 
-# Librairies système pour LibreOffice + WeasyPrint
-# IMPORTANT: libgdk-pixbuf2.0-0 (pas -xlib) + libharfbuzz0b requis par WeasyPrint
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libreoffice-core \
-    libreoffice-writer \
-    libreoffice-calc \
-    libreoffice-impress \
-    fonts-liberation \
-    libcairo2 \
-    libpango-1.0-0 \
-    libpangoft2-1.0-0 \
-    libgdk-pixbuf2.0-0 \
-    libharfbuzz0b \
-    libffi-dev \
-    shared-mime-info \
-    curl \
+RUN apt-get update && apt-get install -y --no-install-recommends `
+    libreoffice-common `
+    libreoffice-core `
+    libreoffice-writer `
+    libreoffice-calc `
+    libreoffice-impress `
+    fonts-liberation `
+    libcairo2 `
+    libpango-1.0-0 `
+    libgdk-pixbuf-xlib-2.0-0 `
+    libffi-dev `
+    shared-mime-info `
+    curl `
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt ./
@@ -30,15 +27,9 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
-# Pré-initialise le profil LibreOffice une bonne fois au build (évite 15s au démarrage)
-RUN mkdir -p /root/.config && \
-    timeout 60 libreoffice --headless --version >/dev/null 2>&1 || true
-
 EXPOSE 5000
 
-# Healthcheck Docker natif (Railway l'utilise si pas de healthcheckPath)
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=5 \
+HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=5 `
     CMD curl -fsS http://localhost:${PORT:-5000}/api/v1/health || exit 1
 
-# Gunicorn = serveur production (plus rapide + stable que flask dev server)
 CMD ["sh", "-c", "gunicorn --bind 0.0.0.0:${PORT:-5000} --workers 1 --threads 4 --timeout 120 --access-logfile - --error-logfile - backend-flask-serieux:app"]
